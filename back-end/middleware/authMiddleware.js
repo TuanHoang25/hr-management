@@ -17,7 +17,7 @@ const verifyUser = async (req, res, next) => {
         req.user = user;
         next();
     } catch (error) {
-        return res.status(500).json({ success: false, error: 'Loi Server' });
+        return res.status(500).json({ success: false, error: 'Loi Server (-99)' });
     }
 }
 export default verifyUser;

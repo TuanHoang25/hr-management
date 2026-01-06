@@ -1,31 +1,28 @@
 import express from "express";
-import {
-    createTask,
-    updateTask,
-    getTasks,
-    getMyTasks,
-    submitTask,
-    checkDeadline,
-    upload
-} from "../controllers/taskcontroller.js";
+import multer from "multer";
+import { createTask, submitTask, getAllTasks, getEmployeeTasks, getTaskDetail, deleteTask, evaluateTask } from "../controllers/taskController.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 const router = express.Router();
-// Admin Routes
-// Route to create a task
-router.post("/tasks", authMiddleware, upload.array("attachments"), createTask);
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+        fileSize: 10 * 1024 * 1024, // Giới hạn 10MB
+    }
+});
 
-// Route to update a task
-router.put("/tasks/:id", authMiddleware, updateTask);
+// Admin routes
+router.post("/create", authMiddleware, upload.array('files'), createTask);
+router.get("/all", authMiddleware, getAllTasks);
+router.get("/detail/:taskId", authMiddleware, getTaskDetail);
 
-// Route to get tasks with optional filters
-router.get("/tasks", authMiddleware, getTasks);
+// Employee routes
+router.post("/submit/:taskId", authMiddleware, upload.array('files'), submitTask);
+router.get("/employee", authMiddleware, getEmployeeTasks);
 
-// Employee Routes
+// Thêm route xóa task
+router.delete("/delete/:taskId", authMiddleware, deleteTask);
 
-// Route to get tasks assigned to the logged-in employee
-router.get("/mytasks", authMiddleware, getMyTasks);
+// Thêm route đánh giá
+router.post("/evaluate/:taskId", authMiddleware, evaluateTask);
 
-// Route to submit a task
-router.post("/:id/submit", authMiddleware, upload.array("files"), checkDeadline, submitTask);
-
-export default router;
+export default router; 

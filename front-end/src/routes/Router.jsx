@@ -18,9 +18,8 @@ import Leave from "../components/EmployeeFunction/Leave";
 import LeaveManager from "../components/AdminFunction/LeavesManager/LeaveManager";
 import Weather from "../components/EmployeeFunction/Weather";
 import DistanceCalculator from "../components/EmployeeFunction/DistanceCalculator";
-import CreateWork from "../components/AdminFunction/WorksManager/CreateWork";
-import ListWork from "../components/AdminFunction/WorksManager/ListWork";
-import MyTasks from "../components/EmployeeFunction/MyTask";
+import TaskManagement from "../components/AdminFunction/TaskManagement/TaskManagement";
+import MyTasks from "../components/EmployeeFunction/MyTasks";
 const Login = lazy(() => import("../views/login-page/Login"));
 const Dashboard = lazy(() => import("../layouts/FullLayout"));
 const DashboardEmployee = lazy(() =>
@@ -53,8 +52,7 @@ const Router = () => {
           <Route path="applicants" element={<AdminApplication />} />
           <Route path="attendanceManager" element={<AttendanceManager />} />
           <Route path="leave-manager" element={<LeaveManager />} />
-          <Route path="task-manager" element={<CreateWork />} />
-          <Route path="list-tasks" element={<ListWork />} />
+          <Route path="task-manager" element={<TaskManagement />} />
         </Route>
         <Route
           path="/employee-dashboard"

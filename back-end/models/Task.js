@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import { Schema } from "mongoose";
 
 const taskSchema = new mongoose.Schema({
     title: {
@@ -8,63 +7,56 @@ const taskSchema = new mongoose.Schema({
     },
     description: {
         type: String,
-    },
-    attachments: {
-        type: [String], // Array of file URLs
-        default: [],
+        required: true,
     },
     deadline: {
         type: Date,
         required: true,
     },
-    status: {
-        type: String,
-        enum: ["Đã giao", "Hoàn thành", "Muộn"],
-        default: "Đã giao",
-    },
-
-    recipientsType: {
-        type: String,
-        enum: ["employee", "department"], // "employee" or "department"
-        required: true
-    },
-
-    assignedTo: [
-        {
-            type: Schema.Types.ObjectId,
-            ref: "Employee",
-        },
-    ],
-    department: {
-        type: Schema.Types.ObjectId,
-        ref: "Department",
-    },
-    createdBy: {
-        type: Schema.Types.ObjectId,
-        ref: "User",
+    assignedTo: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Employee",
         required: true,
     },
-    submittedAt: {
-        type: Date,
+    referenceFiles: [{
+        fileName: String,
+        fileUrl: String,
+        cloudinaryId: String,
+    }],
+    status: {
+        type: String,
+        enum: ["Chưa nộp", "Đã nộp"],
+        default: "Chưa nộp"
     },
-    completedFiles: [
-        {
-            employeeId: {
-                type: Schema.Types.ObjectId,
-                ref: "User",
-            },
-            files: [String], // Array of file URLs
-        },
-    ],
+    submittedFiles: [{
+        fileName: String,
+        fileUrl: String,
+        cloudinaryId: String,
+        submittedAt: {
+            type: Date,
+            default: Date.now
+        }
+    }],
     createdAt: {
         type: Date,
         default: Date.now,
     },
-    updatedAt: {
-        type: Date,
-        default: Date.now,
-    },
+    evaluation: {
+        score: {
+            type: Number,
+            min: 0,
+            max: 10,
+            default: null
+        },
+        comment: {
+            type: String,
+            default: null
+        },
+        evaluatedAt: {
+            type: Date,
+            default: null
+        }
+    }
 });
 
-const Task = mongoose.model("Task", taskSchema);
-export default Task;
+export default mongoose.model("Task", taskSchema); 
