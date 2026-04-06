@@ -1,12 +1,13 @@
 import Attendence from '../models/Attendence.js';
 import mongoose from 'mongoose';
+import { respondSuccess, respondServerError, respondNotFound, respondBadRequest } from '../utils/apiResponse.js';
 // Hàm tạo mã QR chứa thời gian thực tế
 const generateQRCode = async (req, res) => {
     const currentDateTime = new Date();
     // const localDateTime = new Date(currentDateTime.getTime() + (7 * 60 * 60 * 1000)); // Thêm 7 giờ
     const qrCodeValue = currentDateTime.toISOString(); // Tạo mã QR từ thời gian thực tế theo múi giờ VN
     console.log(qrCodeValue);
-    return res.status(200).json({ success: true, qrCodeValue });
+    return respondSuccess(res, { qrCodeValue }, 'Generated QR code value', 200);
 };
 
 // Hàm quét mã QR
@@ -15,7 +16,7 @@ const scanQRCode = async (req, res) => {
     const employeeId = req.user._id;
 
     if (!qrCodeValue) {
-        return res.status(400).json({ success: false, error: "QR code value is required" });
+        return respondBadRequest(res, "QR code value is required");
     }
 
     try {
@@ -34,11 +35,7 @@ const scanQRCode = async (req, res) => {
             // Nếu có bản ghi chưa hoàn tất từ ngày hôm trước, chỉ cập nhật checkOutTime
             previousUnfinishedRecord.checkOutTime = currentDateTime;
             await previousUnfinishedRecord.save();
-            return res.status(200).json({
-                success: true,
-                message: "Check-out successful for previous day",
-                attendence: previousUnfinishedRecord,
-            });
+            return respondSuccess(res, { attendence: previousUnfinishedRecord }, "Check-out successful for previous day", 200);
         }
 
         // Tìm các bản ghi trong ngày hiện tại
@@ -53,11 +50,7 @@ const scanQRCode = async (req, res) => {
                 qrCodeValue,
             });
             await newAttendence.save();
-            return res.status(200).json({
-                success: true,
-                message: "Check-in successful",
-                attendence: newAttendence,
-            });
+            return respondSuccess(res, { attendence: newAttendence }, "Check-in successful", 200);
         } else {
             // Cập nhật thời gian ra nếu đã có bản ghi check-in trong ngày
             let allCheckedOut = true;
@@ -78,18 +71,14 @@ const scanQRCode = async (req, res) => {
                     qrCodeValue,
                 });
                 await newAttendence.save();
-                return res.status(200).json({
-                    success: true,
-                    message: "Check-in successful",
-                    attendence: newAttendence,
-                });
+                return respondSuccess(res, { attendence: newAttendence }, "Check-in successful", 200);
             } else {
-                return res.status(200).json({ success: true, message: "Check-out successful" });
+                return respondSuccess(res, { message: "Check-out successful" }, "Check-out successful", 200);
             }
         }
     } catch (error) {
         console.error("Error scanning QR code:", error);
-        return res.status(500).json({ success: false, error: "Server error, can't scan QR code" });
+        return respondServerError(res, "Server error, can't scan QR code", error.message);
     }
 };
 // Hàm quản lý danh sách điểm danh
@@ -118,21 +107,15 @@ const getAllAttendanceRecords = async (req, res) => {
 
         const totalRecords = await Attendence.countDocuments(filter);
 
-        return res.status(200).json({
-            success: true,
-            data: {
-                records: attendanceRecords,
-                currentPage: Number(page),
-                totalPages: Math.ceil(totalRecords / limit),
-                totalRecords
-            }
-        });
+        return respondSuccess(res, {
+            records: attendanceRecords,
+            currentPage: Number(page),
+            totalPages: Math.ceil(totalRecords / limit),
+            totalRecords
+        }, 'Get attendance records success', 200);
     } catch (error) {
         console.error("Error fetching attendance records:", error);
-        return res.status(500).json({
-            success: false,
-            error: "Không thể lấy danh sách điểm danh"
-        });
+        return respondServerError(res, "Không thể lấy danh sách điểm danh", error.message);
     }
 };
 
@@ -198,16 +181,10 @@ const getAttendanceSummary = async (req, res) => {
             { $unwind: '$employeeDetails' }
         ]);
         console.log(summary);
-        return res.status(200).json({
-            success: true,
-            summary
-        });
+        return respondSuccess(res, { summary }, 'Get attendance summary success', 200);
     } catch (error) {
         console.error("Error fetching attendance summary:", error);
-        return res.status(500).json({
-            success: false,
-            error: "Không thể tạo báo cáo thống kê điểm danh"
-        });
+        return respondServerError(res, "Không thể tạo báo cáo thống kê điểm danh", error.message);
     }
 };
 
@@ -247,7 +224,7 @@ const getAttendanceSummary = async (req, res) => {
 const getAttendanceHistory = async (req, res) => {
     const employeeId = req.user._id; // Lấy ID nhân viên từ thông tin người dùng đã xác thực
     const { startDate, endDate } = req.query; // Nhận thông tin về khoảng thời gian từ query
-    
+
     try {
         const attendanceRecords = await Attendence.find({
             employeeId,
@@ -256,16 +233,10 @@ const getAttendanceHistory = async (req, res) => {
         })
             .sort({ date: -1 }) // Sắp xếp theo ngày giảm dần
             .select('date checkInTime checkOutTime qrCodeValue'); // Chọn các trường cần thiết
-        return res.status(200).json({
-            success: true,
-            data: attendanceRecords,
-        });
+        return respondSuccess(res, { attendanceRecords }, 'Get attendance history success', 200);
     } catch (error) {
         console.error("Error fetching attendance history:", error);
-        return res.status(500).json({
-            success: false,
-            error: "Không thể lấy lịch sử điểm danh"
-        });
+        return respondServerError(res, "Không thể lấy lịch sử điểm danh", error.message);
     }
 };
 

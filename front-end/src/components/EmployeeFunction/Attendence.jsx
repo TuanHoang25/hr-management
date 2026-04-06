@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../../utils/api";
 import QRCode from "react-qr-code";
 import { ToastContainer, toast } from "react-toastify";
 import { Modal, ModalHeader, ModalBody, ModalFooter, Button } from "reactstrap";
@@ -16,22 +16,11 @@ const Attendence = () => {
   // Hàm tạo mã QR
   const handleGenerateQRCode = async () => {
     try {
-      const response = await axios.get(
-        "http://localhost:3000/api/attendance/getqr",
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-      if (response.data.success) {
-        setQrCodeValue(response.data.qrCodeValue);
-      } else {
-        toast.error(response.data.error);
-      }
+      const result = await api.get("/attendance/getqr");
+      setQrCodeValue(result.qrCodeValue);
     } catch (error) {
       console.error("Error generating QR code:", error);
-      toast.error("Có lỗi xảy ra khi tạo mã QR.");
+      toast.error(error?.message || "Có lỗi xảy ra khi tạo mã QR.");
     }
   };
 
@@ -43,22 +32,10 @@ const Attendence = () => {
     }
 
     try {
-      const response = await axios.post(
-        "http://localhost:3000/api/attendance/scan",
-        { qrCodeValue },
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-      if (response.data.success) {
-        toast.success(response.data.message);
-        // Tạo mã QR mới sau khi điểm danh
-        handleGenerateQRCode();
-      } else {
-        toast.error(response.data.error);
-      }
+      const result = await api.post("/attendance/scan", { qrCodeValue });
+      toast.success(result.message || "Điểm danh thành công");
+      // Tạo mã QR mới sau khi điểm danh
+      handleGenerateQRCode();
     } catch (error) {
       console.error("Error scanning QR code:", error);
       toast.error("Có lỗi xảy ra khi quét mã QR.");
@@ -69,29 +46,18 @@ const Attendence = () => {
   const fetchAttendanceHistory = async (weekStartDate) => {
     const weekEndDate = new Date(weekStartDate);
     weekEndDate.setDate(weekEndDate.getDate() + 6);
-    console.log("test IOS STRING",weekEndDate.toISOString());
-    console.log("test BINH THUONG",weekEndDate);
+    console.log("test IOS STRING", weekEndDate.toISOString());
+    console.log("test BINH THUONG", weekEndDate);
     const adjustedStartDate = new Date(weekStartDate);
     adjustedStartDate.setHours(adjustedStartDate.getHours() + 7);
-    
+
     const adjustedEndDate = new Date(weekEndDate);
     adjustedEndDate.setHours(adjustedEndDate.getHours() + 7);
     try {
-      const response = await axios.get(
-        `http://localhost:3000/api/attendance/history?startDate=${
-          adjustedStartDate.toISOString().split("T")[0]
-        }&endDate=${adjustedEndDate.toISOString().split("T")[0]}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
+      const data = await api.get(
+        `/attendance/history?startDate=${adjustedStartDate.toISOString().split("T")[0]}&endDate=${adjustedEndDate.toISOString().split("T")[0]}`,
       );
-      if (response.data.success) {
-        setAttendanceRecords(response.data.data);
-      } else {
-        toast.error(response.data.error);
-      }
+      setAttendanceRecords(data.data || []);
     } catch (error) {
       console.error("Error fetching attendance history:", error);
       toast.error("Có lỗi xảy ra khi lấy lịch sử điểm danh.");
@@ -247,7 +213,7 @@ const Attendence = () => {
                       Ra lúc:{" "}
                       {record.checkOutTime
                         ? new Date(record.checkOutTime).toLocaleTimeString(
-                            "vi-VN"
+                            "vi-VN",
                           )
                         : "Chưa ra"}
                     </div>

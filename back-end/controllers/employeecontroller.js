@@ -4,6 +4,8 @@ import bcrypt from 'bcrypt';
 import multer from 'multer';
 import path from 'path';
 import Employee from '../models/Employee.js';
+import Department from '../models/Department.js';
+import { respondSuccess, respondCreated, respondServerError, respondNotFound, respondBadRequest } from '../utils/apiResponse.js';
 
 // Cấu hình multer để lưu trữ hình ảnh
 const storage = multer.diskStorage({
@@ -17,42 +19,58 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage }); // Chỉ định trường hình ảnh
 
+// Function generate employeeId (Emp_XXXXX)
+const generateEmployeeId = () => {
+    const randomCode = Math.random().toString(36).substring(2, 7).toUpperCase();
+    return `Emp_${randomCode}`;
+};
+
 const getUser = async (req, res) => {
     try {
         const users = await User.find();
-        return res.status(200).json({ success: true, users });
+        return respondSuccess(res, { users }, 'Get user list success', 200);
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Server error , can't get User" });
+        return respondServerError(res, "Server error , can't get User", error.message);
     }
 };
 
 const getEmployee = async (req, res) => {
     try {
-        const employees = await Employee.find().populate("userId", { password: 0 }).populate("department");
-        return res.status(200).json({ success: true, employees });
+        const employees = await Employee.find().populate("userId", { password: 0 }).populate("departmentId");
+        return respondSuccess(res, { employees }, 'Get employees success', 200);
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Server error , can't get Employee" });
+        return respondServerError(res, "Server error , can't get Employee", error.message);
     }
 };
 const getEmployeeProfile = async (req, res) => {
     const { id } = req.params;
     try {
-        const employees = await Employee.findOne({ userId: id }).populate("userId", { password: 0 }).populate("department");
-        return res.status(200).json({ success: true, employees });
+        const employees = await Employee.findOne({ employeeId: id }).populate("userId", { password: 0 }).populate("departmentId");
+        if (!employees) {
+            return respondNotFound(res, "Employee profile not found");
+        }
+        return respondSuccess(res, { employees }, 'Get employee profile success', 200);
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Server error, can't get Profile Employee" });
+        return respondServerError(res, "Server error, can't get Profile Employee", error.message);
     }
 };
 // Hàm thêm nhân viên
 const addEmployee = async (req, res) => {
     try {
-        const { employeeId, name, email, password, dob, gender, maritalStatus, designation, department, salary, role } = req.body;
+        const { name, email, password, dob, gender, maritalStatus, designation, departmentCode, role } = req.body;
         console.log(req.body);
 
         const user = await User.findOne({ email });
         if (user) {
-            return res.status(400).json({ success: false, error: "employee registered" });
+            return respondBadRequest(res, "employee registered");
         }
+
+        // Find department by departmentCode
+        const department = await Department.findOne({ departmentCode });
+        if (!department) {
+            return respondNotFound(res, "Department not found");
+        }
+
         const hashedPassword = await bcrypt.hash(password, 10);
         const newUser = new User({
             name,
@@ -62,65 +80,103 @@ const addEmployee = async (req, res) => {
             image: req.file ? req.file.filename : ""
         })
         const saveUser = await newUser.save();
+
+        // Generate employeeId automatically
+        const generatedEmployeeId = generateEmployeeId();
+
         const newEmployee = new Employee({
             userId: saveUser._id,
-            employeeId,
+            employeeId: generatedEmployeeId,
             gender,
             dob,
             maritalStatus,
             designation,
-            department,
-            salary,
+            departmentId: department._id,
         });
         await newEmployee.save();
-        return res.status(200).json({ success: true, message: "Create Employee successfully" });
+        return respondCreated(res, { message: "Create Employee successfully", employeeId: generatedEmployeeId }, 'Create employee successfully');
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Server error , can't add Employee" });
+        return respondServerError(res, "Server error , can't add Employee", error.message);
     }
 
 };
 
 const editEmployee = async (req, res) => {
-    const { id } = req.params; // Lấy id từ params
-    const { name, email, dob, gender, maritalStatus, designation, department, salary } = req.body;
+    const { id } = req.params; // employeeId từ params
+    const { name, email, dob, gender, maritalStatus, designation, departmentCode } = req.body;
 
     try {
-        // Tìm nhân viên theo id
-        const employee = await Employee.findById({ _id: id });
+        // Tìm nhân viên theo employeeId
+        const employee = await Employee.findOne({ employeeId: id });
         if (!employee) {
-            return res.status(404).json({ success: false, error: "Employee not found" });
+            return respondNotFound(res, "Employee not found");
         }
         const user = await User.findById({ _id: employee.userId });
         if (!user) {
-            return res.status(404).json({ success: false, error: "Nhân viên not found" });
+            return respondNotFound(res, "User not found");
         }
 
-        // // Nếu có mật khẩu mới, hash mật khẩu
-        // if (password) {
-        //     employee.password = await bcrypt.hash(password, 10);
-        // }
+        // Find department by departmentCode if provided
+        let departmentId = employee.departmentId; // Keep existing if not provided
+        if (departmentCode) {
+            const department = await Department.findOne({ departmentCode });
+            if (!department) {
+                return respondNotFound(res, "Department not found");
+            }
+            departmentId = department._id;
+        }
 
-        // Cập nhật hình ảnh nếu có
-        // if (req.file) {
-        //     employee.image = req.file.filename; // Cập nhật hình ảnh
-        // }
-        const updateUser = await User.findByIdAndUpdate({ _id: employee.userId }, { name, email });
-        const updateEmployee = await Employee.findByIdAndUpdate({ _id: id }, {
-            maritalStatus,
-            designation,
-            salary,
-            department,
-            dob,
-            gender,
-        });
+        // Prepare user update object
+        const userUpdateData = { name, email };
+        if (req.file) {
+            userUpdateData.image = req.file.filename;
+        }
+
+        const updateUser = await User.findByIdAndUpdate({ _id: employee.userId }, userUpdateData);
+        const updateEmployee = await Employee.findOneAndUpdate(
+            { employeeId: id },
+            {
+                maritalStatus,
+                designation,
+                departmentId,
+                dob,
+                gender,
+            },
+            { new: true }
+        );
         if (!updateEmployee || !updateUser) {
-            return res.status(404).json({ success: false, error: "both user and employee document not found" });
+            return respondNotFound(res, "Both user and employee document not found");
         }
-        return res.status(200).json({ success: true, user: updateUser, employee: updateEmployee, message: "Cập nhật nhân viên thành công" });
+        return respondSuccess(res, { user: updateUser, employee: updateEmployee, message: "Cập nhật nhân viên thành công" }, 'Update employee success', 200);
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Lỗi máy chủ, không thể cập nhật nhân viên" });
+        return respondServerError(res, "Lỗi máy chủ, không thể cập nhật nhân viên", error.message);
     }
 
 };
 
-export { addEmployee, getEmployee, getUser, getEmployeeProfile, editEmployee, upload };
+const deleteEmployee = async (req, res) => {
+    const { id } = req.params; // employeeId từ params
+
+    try {
+        // Tìm nhân viên theo employeeId
+        const employee = await Employee.findOne({ employeeId: id });
+        if (!employee) {
+            return respondNotFound(res, "Employee not found");
+        }
+
+        // Get userId before deleting employee
+        const userId = employee.userId;
+
+        // Delete employee document
+        await Employee.findOneAndDelete({ employeeId: id });
+
+        // Delete user document
+        await User.findByIdAndDelete(userId);
+
+        return respondSuccess(res, { message: "Employee and associated user deleted successfully" }, 'Delete employee success', 200);
+    } catch (error) {
+        return respondServerError(res, "Lỗi máy chủ, không thể xóa nhân viên", error.message);
+    }
+};
+
+export { addEmployee, getEmployee, getUser, getEmployeeProfile, editEmployee, deleteEmployee, upload };

@@ -25,7 +25,7 @@ import {
   FaChevronRight,
 } from "react-icons/fa"; // Import icon từ react-icons
 
-import axios from "axios";
+import api from "../../../utils/api";
 
 const Departments = () => {
   const [departments, setDepartments] = useState([]);
@@ -42,13 +42,8 @@ const Departments = () => {
 
   const fetchDepartments = async () => {
     try {
-      const token = localStorage.getItem("token"); // Lấy token từ localStorage
-      const response = await axios.get("http://localhost:3000/api/department", {
-        headers: {
-          Authorization: `Bearer ${token}`, // Thêm token vào header
-        },
-      });
-      setDepartments(response.data.departments); // Giả sử API trả về danh sách departments
+      const data = await api.get("/department");
+      setDepartments(data.departments || []);
     } catch (error) {
       console.error("Có lỗi xảy ra khi lấy danh sách vị trí:", error);
     }
@@ -57,15 +52,7 @@ const Departments = () => {
   const handleDeleteDepartment = async (index) => {
     const departmentToDelete = departments[index];
     try {
-      const token = localStorage.getItem("token"); // Lấy token từ localStorage
-      await axios.delete(
-        `http://localhost:3000/api/department/${departmentToDelete._id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`, // Thêm token vào header
-          },
-        }
-      ); // Gọi API để xóa department
+      await api.delete(`/department/${departmentToDelete._id}`);
       const updatedDepartments = departments.filter((_, i) => i !== index);
       setDepartments(updatedDepartments);
     } catch (error) {
@@ -77,16 +64,8 @@ const Departments = () => {
 
   const handleEditDepartment = async (id) => {
     try {
-      const token = localStorage.getItem("token"); // Lấy token từ localStorage
-      const response = await axios.get(
-        `http://localhost:3000/api/department/${id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`, // Thêm token vào header
-          },
-        }
-      );
-      const department = response.data.department;
+      const data = await api.get(`/department/${id}`);
+      const department = data.department;
       setDepartmentName(department.name);
       setDepartmentDescription(department.description);
       setEditDepartmentId(id);
@@ -98,20 +77,11 @@ const Departments = () => {
 
   const handleUpdateDepartment = async () => {
     try {
-      const token = localStorage.getItem("token"); // Lấy token từ localStorage
       const updatedDepartment = {
         name: departmentName,
         description: departmentDescription,
       };
-      await axios.put(
-        `http://localhost:3000/api/department/${editDepartmentId}`,
-        updatedDepartment,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`, // Thêm token vào header
-          },
-        }
-      );
+      await api.put(`/department/${editDepartmentId}`, updatedDepartment);
       fetchDepartments(); // Cập nhật lại danh sách departments
       toggleModal(); // Đóng modal
     } catch (error) {
@@ -120,14 +90,14 @@ const Departments = () => {
   };
 
   const filteredDepartments = departments.filter((department) =>
-    department.name.toLowerCase().includes(searchTerm.toLowerCase())
+    department.name.toLowerCase().includes(searchTerm.toLowerCase()),
   ); // Lọc danh sách phòng ban theo tên
 
   const indexOfLastDepartment = currentPage * itemsPerPage; // Tính chỉ số cuối của trang hiện tại
   const indexOfFirstDepartment = indexOfLastDepartment - itemsPerPage; // Tính chỉ số đầu của trang hiện tại
   const currentDepartments = filteredDepartments.slice(
     indexOfFirstDepartment,
-    indexOfLastDepartment
+    indexOfLastDepartment,
   ); // Lấy danh sách phòng ban hiện tại
 
   const totalPages = Math.ceil(filteredDepartments.length / itemsPerPage); // Tính tổng số trang

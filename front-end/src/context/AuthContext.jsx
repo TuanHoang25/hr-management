@@ -1,6 +1,6 @@
 import { createContext, useState, useContext, useEffect } from "react";
 import PropTypes from "prop-types";
-import axios from "axios";
+import api from "../utils/api";
 // import { useNavigate } from "react-router-dom";
 const userContext = createContext();
 const AuthContext = ({ children }) => {
@@ -12,16 +12,11 @@ const AuthContext = ({ children }) => {
       try {
         const token = localStorage.getItem("token");
         if (token) {
-          const response = await axios.get(
-            "http://localhost:3000/api/auth/verify",
-            {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            }
-          );
-          if (response.data.success) {
-            setUser(response.data.user);
+          const result = await api.get("/auth/verify");
+          if (result?.user) {
+            setUser(result.user);
+          } else {
+            setUser(null);
           }
         } else {
           setUser(null);

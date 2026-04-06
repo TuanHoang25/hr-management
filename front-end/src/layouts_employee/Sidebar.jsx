@@ -36,6 +36,9 @@ const navigation = [
   },
 ];
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
+
 const Sidebar = () => {
   const { user } = useAuth();
   const showMobilemenu = () => {
@@ -52,7 +55,7 @@ const Sidebar = () => {
       >
         <div className="p-3 d-flex">
           <img
-            src={`http://localhost:3000/${user.image}`}
+            src={`${API_BASE_URL}/${user.image}`}
             alt="user"
             style={{
               width: "50px",

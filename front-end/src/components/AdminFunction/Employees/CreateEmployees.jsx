@@ -9,7 +9,7 @@ import {
   Row,
   Col,
 } from "reactstrap";
-import axios from "axios";
+import api from "../../../utils/api";
 import { useNavigate } from "react-router-dom";
 
 const CreateEmployees = () => {
@@ -18,13 +18,12 @@ const CreateEmployees = () => {
     name: "",
     email: "",
     password: "",
-    employeeId: "",
     dob: "",
     gender: "",
     maritalStatus: "",
     designation: "",
-    department: "",
-    salary: "",
+    departmentCode: "",
+    role: "user",
     image: "",
   });
 
@@ -36,13 +35,8 @@ const CreateEmployees = () => {
 
   const fetchDepartments = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await axios.get("http://localhost:3000/api/department", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      setDepartments(response.data.departments);
+      const data = await api.get("/department");
+      setDepartments(data.departments || []);
     } catch (error) {
       console.error("Có lỗi xảy ra khi lấy danh sách phòng ban:", error);
     }
@@ -71,22 +65,14 @@ const CreateEmployees = () => {
     });
 
     try {
-      const response = await axios.post(
-        "http://localhost:3000/api/employee/create",
-        employeeDataObj,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-      if (response.data.success) {
-        navigate("/admin-dashboard/employees");
-      }
+      await api.post("/employee/create", employeeDataObj, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      navigate("/admin-dashboard/employees");
     } catch (error) {
-      if (error.response && !error.response.data.success) {
-        alert(error.response.data.error);
-      }
+      alert(error?.message || "Lỗi khi tạo nhân viên");
     }
   };
 
@@ -142,12 +128,13 @@ const CreateEmployees = () => {
               />
             </FormGroup>
             <FormGroup>
-              <Label for="employeeId">ID Nhân Viên</Label>
+              <Label for="designationField">Chức Danh</Label>
               <Input
                 type="text"
-                name="employeeId"
-                id="employeeId"
-                value={employeeData.employeeId}
+                name="designation"
+                id="designationField"
+                placeholder="Ví dụ: Developer, Manager, HR"
+                value={employeeData.designation}
                 onChange={handleChange}
                 required
               />
@@ -162,6 +149,20 @@ const CreateEmployees = () => {
                 onChange={handleChange}
                 required
               />
+            </FormGroup>
+            <FormGroup>
+              <Label for="role">Vai Trò</Label>
+              <Input
+                type="select"
+                name="role"
+                id="role"
+                value={employeeData.role}
+                onChange={handleChange}
+                required
+              >
+                <option value="user">Nhân Viên</option>
+                <option value="admin">Quản Trị Viên</option>
+              </Input>
             </FormGroup>
           </Col>
           <Col md={6}>
@@ -197,49 +198,40 @@ const CreateEmployees = () => {
               </Input>
             </FormGroup>
             <FormGroup>
-              <Label for="signature">Chữ Ký</Label>
-              <Input
-                type="text"
-                name="designation"
-                id="designation"
-                value={employeeData.designation}
-                onChange={handleChange}
-                required
-              />
-            </FormGroup>
-            <FormGroup>
-              <Label for="department">Vị Trí</Label>
+              <Label for="departmentCode">Phòng Ban</Label>
               <Input
                 type="select"
-                name="department"
-                id="department"
-                value={employeeData.department}
+                name="departmentCode"
+                id="departmentCode"
+                value={employeeData.departmentCode}
                 onChange={handleChange}
                 required
               >
-                <option value="">Chọn Vị Trí</option>
-                {departments.map((department) => (
-                  <option key={department._id} value={department._id}>
-                    {department.name}
+                <option value="">Chọn Phòng Ban</option>
+                {departments.map((dept) => (
+                  <option
+                    key={dept._id}
+                    value={dept.departmentCode}
+                    title={dept.description}
+                  >
+                    {dept.name} ({dept.departmentCode})
                   </option>
                 ))}
               </Input>
-            </FormGroup>
-            <FormGroup>
-              <Label for="salary">Lương</Label>
-              <Input
-                type="number"
-                name="salary"
-                id="salary"
-                value={employeeData.salary}
-                onChange={handleChange}
-                required
-              />
+              {employeeData.departmentCode && (
+                <small className="text-muted d-block mt-2">
+                  {
+                    departments.find(
+                      (d) => d.departmentCode === employeeData.departmentCode,
+                    )?.description
+                  }
+                </small>
+              )}
             </FormGroup>
           </Col>
         </Row>
-        <Button color="primary" type="submit">
-          Tạo
+        <Button color="primary" type="submit" className="mt-3">
+          Tạo Mới
         </Button>
       </Form>
     </Container>

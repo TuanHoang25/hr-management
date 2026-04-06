@@ -3,6 +3,7 @@ import { sendEmail } from '../config/mailer.js';
 import multer from 'multer';
 import path from 'path';
 import { jsPDF } from 'jspdf';
+import { respondSuccess, respondCreated, respondServerError, respondNotFound } from '../utils/apiResponse.js';
 import fs from 'fs-extra';
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -121,9 +122,9 @@ const createPDF = (application, fileName) => {
 const getApply = async (req, res) => {
     try {
         const applications = await Application.find();
-        return res.status(200).json({ success: true, applications });
+        return respondSuccess(res, { applications }, 'Get applications success', 200);
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Có lỗi xảy ra khi lấy danh sách ứng viên." });
+        return respondServerError(res, "Có lỗi xảy ra khi lấy danh sách ứng viên.", error.message);
     }
 };
 const apply = async (req, res) => {
@@ -142,10 +143,10 @@ const apply = async (req, res) => {
         });
 
         await newApplication.save();
-        return res.status(200).json({ success: true, message: "Thông tin ứng tuyển đã được gửi thành công." });
+        return respondCreated(res, { message: "Thông tin ứng tuyển đã được gửi thành công." }, 'Application submitted');
     } catch (error) {
         console.error("Error applying:", error);
-        return res.status(500).json({ success: false, error: "Có lỗi xảy ra khi gửi thông tin ứng tuyển." });
+        return respondServerError(res, "Có lỗi xảy ra khi gửi thông tin ứng tuyển.", error.message);
     }
 };
 const updateApplicationStatus = async (req, res) => {
@@ -154,7 +155,7 @@ const updateApplicationStatus = async (req, res) => {
     try {
         const application = await Application.findById(applicationId);
         if (!application) {
-            return res.status(404).json({ success: false, error: "Đơn ứng tuyển không tồn tại." });
+            return respondNotFound(res, "Đơn ứng tuyển không tồn tại.");
         }
 
         application.status = status; // Cập nhật trạng thái
@@ -176,10 +177,10 @@ const updateApplicationStatus = async (req, res) => {
         // Gửi email thông báo cho ứng viên
         await sendEmail(application.email, subject, text, attachmentPath);
 
-        return res.status(200).json({ success: true, message: "Cập nhật trạng thái đơn ứng tuyển thành công." });
+        return respondSuccess(res, { message: "Cập nhật trạng thái đơn ứng tuyển thành công." }, 'Update application status success', 200);
     } catch (error) {
         console.error("Error updating application status:", error);
-        return res.status(500).json({ success: false, error: "Có lỗi xảy ra khi cập nhật trạng thái." });
+        return respondServerError(res, "Có lỗi xảy ra khi cập nhật trạng thái.", error.message);
     }
 };
 
@@ -189,12 +190,12 @@ const getApplicationDetails = async (req, res) => {
     try {
         const application = await Application.findById(applicationId);
         if (!application) {
-            return res.status(404).json({ success: false, error: "Đơn ứng tuyển không tồn tại." });
+            return respondNotFound(res, "Đơn ứng tuyển không tồn tại.");
         }
-        return res.status(200).json({ success: true, application });
+        return respondSuccess(res, { application }, 'Get application details success', 200);
     } catch (error) {
         console.error("Error fetching application details:", error);
-        return res.status(500).json({ success: false, error: "Có lỗi xảy ra khi lấy thông tin đơn ứng tuyển." });
+        return respondServerError(res, "Có lỗi xảy ra khi lấy thông tin đơn ứng tuyển.", error.message);
     }
 };
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
+import api from "../../utils/api";
 import {
   Card,
   CardContent,
@@ -30,7 +31,7 @@ ChartJS.register(
   Title,
   Tooltip,
   Legend,
-  Filler
+  Filler,
 );
 const Weather = () => {
   const [weatherData, setWeatherData] = useState(null);
@@ -44,24 +45,13 @@ const Weather = () => {
     const fetchEmployeeData = async () => {
       try {
         // Giả sử bạn có một API để lấy thông tin người dùng đã đăng nhập
-        const userResponse = await axios.get(
-          "http://localhost:3000/api/auth/verify",
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`, // Lấy token từ localStorage
-            },
-          }
-        );
+        const userResponse = await api.get("/auth/verify");
 
-        const employeeResponse = await axios.get(
-          `http://localhost:3000/api/employee/${userResponse.data.user._id}`,
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
-          }
+        const employeeResponse = await api.get(
+          `/employee/${userResponse?._id || userResponse.user._id}`,
         );
-        const location = employeeResponse.data.employees.location;
+        const location =
+          employeeResponse.employees?.location || employeeResponse.location;
         fetchWeatherData(location);
       } catch (err) {
         setError("Không thể lấy thông tin nhân viên.", err);
@@ -72,18 +62,18 @@ const Weather = () => {
     const fetchWeatherData = async (location) => {
       try {
         const response = await axios.get(
-          `https://api.openweathermap.org/data/2.5/weather?q=${location}&appid=${apiKey}&units=metric`
+          `https://api.openweathermap.org/data/2.5/weather?q=${location}&appid=${apiKey}&units=metric`,
         );
         setWeatherData(response.data);
         const forecastResponse = await axios.get(
-          `https://api.openweathermap.org/data/2.5/forecast?q=${location}&appid=${apiKey}&units=metric`
+          `https://api.openweathermap.org/data/2.5/forecast?q=${location}&appid=${apiKey}&units=metric`,
         );
         setForecastData(forecastResponse.data.list.slice(0, 8)); // Lấy dữ liệu 24 giờ tới (mỗi 3 giờ)
         setError(null);
       } catch (err) {
         setError(
           "Không thể lấy dữ liệu thời tiết. Vui lòng kiểm tra lại.",
-          err
+          err,
         );
       } finally {
         setLoading(false);
@@ -97,18 +87,18 @@ const Weather = () => {
     const fetchWeatherData = async (location) => {
       try {
         const response = await axios.get(
-          `https://api.openweathermap.org/data/2.5/weather?q=${location}&appid=${apiKey}&units=metric`
+          `https://api.openweathermap.org/data/2.5/weather?q=${location}&appid=${apiKey}&units=metric`,
         );
         setWeatherData(response.data);
         const forecastResponse = await axios.get(
-          `https://api.openweathermap.org/data/2.5/forecast?q=${location}&appid=${apiKey}&units=metric`
+          `https://api.openweathermap.org/data/2.5/forecast?q=${location}&appid=${apiKey}&units=metric`,
         );
         setForecastData(forecastResponse.data.list.slice(0, 8)); // Lấy dữ liệu 24 giờ tới (mỗi 3 giờ)
         setError(null);
       } catch (err) {
         setError(
           "Không thể lấy dữ liệu thời tiết. Vui lòng kiểm tra lại.",
-          err
+          err,
         );
       } finally {
         setLoading(false);
@@ -128,7 +118,7 @@ const Weather = () => {
 
   const chartData = {
     labels: forecastData.map(
-      (item) => new Date(item.dt_txt).getHours() + ":00"
+      (item) => new Date(item.dt_txt).getHours() + ":00",
     ),
     datasets: [
       {

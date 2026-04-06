@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../../../utils/api";
 import {
   Button,
   Table,
@@ -22,6 +22,8 @@ import ErrorIcon from "@mui/icons-material/Error";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 const LeaveApproval = () => {
   const [leaveRequests, setLeaveRequests] = useState([]);
+  const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
   const [dialogOpen, setDialogOpen] = useState(false); // State mở Dialog
   const [dialogMessage, setDialogMessage] = useState(""); // Nội dung thông báo
   const [openProofDialog, setOpenProofDialog] = useState(false);
@@ -30,15 +32,8 @@ const LeaveApproval = () => {
   useEffect(() => {
     const fetchLeaveRequests = async () => {
       try {
-        const response = await axios.get(
-          `http://localhost:3000/api/leave/${id}`,
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
-          }
-        );
-        setLeaveRequests(response.data.leaveRequests);
+        const data = await api.get(`/leave/${id}`);
+        setLeaveRequests(data.leaveRequests || []);
       } catch (error) {
         console.error(error);
       }
@@ -48,22 +43,17 @@ const LeaveApproval = () => {
 
   const handleApprove = async (requestId) => {
     try {
-      const response = await axios.post(
-        "http://localhost:3000/api/leave/leaveStatus",
-        { requestId, status: "Approved" },
-        {
-          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-        }
+      await api.post("/leave/leaveStatus", {
+        requestId,
+        status: "Approved",
+      });
+      setDialogMessage("Đơn đã được duyệt thành công!");
+      setDialogOpen(true); // Hiển thị Dialog
+      setLeaveRequests((prevRequests) =>
+        prevRequests.map((req) =>
+          req._id === requestId ? { ...req, status: "Approved" } : req,
+        ),
       );
-      if (response.data.success) {
-        setDialogMessage("Đơn đã được duyệt thành công!");
-        setDialogOpen(true); // Hiển thị Dialog
-        setLeaveRequests((prevRequests) =>
-          prevRequests.map((req) =>
-            req._id === requestId ? { ...req, status: "Approved" } : req
-          )
-        );
-      }
     } catch (error) {
       console.error(error);
       setDialogMessage("Có lỗi xảy ra khi duyệt đơn.");
@@ -73,22 +63,17 @@ const LeaveApproval = () => {
 
   const handleReject = async (requestId) => {
     try {
-      const response = await axios.post(
-        "http://localhost:3000/api/leave/leaveStatus",
-        { requestId, status: "Rejected" },
-        {
-          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-        }
+      await api.post("/leave/leaveStatus", {
+        requestId,
+        status: "Rejected",
+      });
+      setDialogMessage("Đơn đã bị từ chối!");
+      setDialogOpen(true); // Hiển thị Dialog
+      setLeaveRequests((prevRequests) =>
+        prevRequests.map((req) =>
+          req._id === requestId ? { ...req, status: "Rejected" } : req,
+        ),
       );
-      if (response.data.success) {
-        setDialogMessage("Đơn đã bị từ chối!");
-        setDialogOpen(true); // Hiển thị Dialog
-        setLeaveRequests((prevRequests) =>
-          prevRequests.map((req) =>
-            req._id === requestId ? { ...req, status: "Rejected" } : req
-          )
-        );
-      }
     } catch (error) {
       console.error(error);
       setDialogMessage("Có lỗi xảy ra khi từ chối đơn.");
@@ -136,8 +121,8 @@ const LeaveApproval = () => {
                       request.status === "Approved"
                         ? "success"
                         : request.status === "Rejected"
-                        ? "error"
-                        : "warning"
+                          ? "error"
+                          : "warning"
                     }
                   />
                 </TableCell>
@@ -215,7 +200,7 @@ const LeaveApproval = () => {
                     <strong>Minh chứng:</strong>
                   </Typography>
                   <img
-                    src={`http://localhost:3000/${selectedRequest.proof}`} // Đường dẫn đến minh chứng
+                    src={`${API_BASE_URL}/${selectedRequest.proof}`} // Đường dẫn đến minh chứng
                     alt="Minh chứng"
                     style={{
                       maxWidth: "100%",

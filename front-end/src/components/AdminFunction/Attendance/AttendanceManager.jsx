@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../../../utils/api";
 import {
   Container,
   Row,
@@ -41,12 +41,8 @@ const AttendanceManager = () => {
 
   const fetchEmployees = async () => {
     try {
-      const response = await axios.get("http://localhost:3000/api/employee", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-      setUser(response.data.employees);
+      const data = await api.get("/employee");
+      setUser(data.employees || []);
     } catch (error) {
       toast.error("Không thể tải danh sách nhân viên", error);
     }
@@ -54,25 +50,17 @@ const AttendanceManager = () => {
 
   const fetchAttendanceRecords = async () => {
     try {
-      const response = await axios.get(
-        "http://localhost:3000/api/attendance/records",
-        {
-          params: {
-            page,
-            ...filterParams,
-          },
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
+      const data = await api.get("/attendance/records", {
+        params: {
+          page,
+          ...filterParams,
+        },
+      });
 
-      if (response.data.success) {
-        setAttendanceRecords(response.data.data.records);
-        console.log(response.data.data.records);
-        setTotalPages(response.data.data.totalPages);
-        setRecordsModal(true);
-      }
+      setAttendanceRecords(data.records || []);
+      console.log(data.records);
+      setTotalPages(data.totalPages || 1);
+      setRecordsModal(true);
     } catch (error) {
       toast.error("Không thể tải danh sách điểm danh", error);
     }
@@ -80,23 +68,15 @@ const AttendanceManager = () => {
 
   const fetchAttendanceSummary = async () => {
     try {
-      const response = await axios.get(
-        "http://localhost:3000/api/attendance/summary",
-        {
-          params: {
-            ...summaryParams,
-          },
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
+      const data = await api.get("/attendance/summary", {
+        params: {
+          ...summaryParams,
+        },
+      });
 
-      if (response.data.success) {
-        setAttendanceSummary(response.data.summary);
-        console.log(response.data.summary);
-        setSummaryModal(true);
-      }
+      setAttendanceSummary(data.summary || []);
+      console.log(data.summary);
+      setSummaryModal(true);
     } catch (error) {
       toast.error("Không thể tải báo cáo thống kê", error);
     }

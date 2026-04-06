@@ -2,6 +2,7 @@
 import Leave from '../models/Leave.js';
 import path from 'path';
 import multer from 'multer';
+import { respondSuccess, respondCreated, respondServerError, respondNotFound, respondBadRequest } from '../utils/apiResponse.js';
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
         cb(null, 'public/leaves'); // Đường dẫn lưu trữ hình ảnh
@@ -18,9 +19,9 @@ const createLeaveRequest = async (req, res) => {
     try {
         const leaveRequest = new Leave({ employeeId, leaveType, startDate, endDate, reason, proof: req.file ? req.file.filename : "" });
         await leaveRequest.save();
-        return res.status(201).json({ success: true, leaveRequest });
+        return respondCreated(res, { leaveRequest }, 'Create leave request success');
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Có lỗi xảy ra khi tạo đơn xin nghỉ phép." });
+        return respondServerError(res, "Có lỗi xảy ra khi tạo đơn xin nghỉ phép.", error.message);
     }
 };
 
@@ -29,10 +30,9 @@ const getLeaveRequests = async (req, res) => {
     const { employeeId } = req.params;
     try {
         const leaveRequests = await Leave.find(employeeId);
-        // console.log(leaveRequests);
-        return res.status(200).json({ success: true, leaveRequests });
+        return respondSuccess(res, { leaveRequests }, 'Get leave requests success', 200);
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Có lỗi xảy ra khi lấy danh sách đơn xin nghỉ phép." });
+        return respondServerError(res, "Có lỗi xảy ra khi lấy danh sách đơn xin nghỉ phép.", error.message);
     }
 };
 
@@ -42,20 +42,19 @@ const approveLeaveRequest = async (req, res) => {
     try {
         const leaveRequest = await Leave.findById(requestId);
         if (!leaveRequest) {
-            return res.status(404).json({ success: false, error: "Đơn xin nghỉ phép không tồn tại." });
+            return respondNotFound(res, "Đơn xin nghỉ phép không tồn tại.");
         }
 
         // Kiểm tra nếu không có minh chứng
         if (!leaveRequest.proof && status === 'Approved') {
-            return res.status(400).json({ success: false, message: "Cần bổ sung minh chứng trước khi duyệt." });
+            return respondBadRequest(res, "Cần bổ sung minh chứng trước khi duyệt.");
         }
 
         leaveRequest.status = status;
         await leaveRequest.save();
-        return res.status(200).json({ success: true, leaveRequest });
+        return respondSuccess(res, { leaveRequest }, 'Approve/update leave request success', 200);
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Có lỗi xảy ra khi duyệt đơn xin nghỉ phép." });
+        return respondServerError(res, "Có lỗi xảy ra khi duyệt đơn xin nghỉ phép.", error.message);
     }
 };
-
 export { createLeaveRequest, getLeaveRequests, approveLeaveRequest, upload };

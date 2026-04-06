@@ -4,6 +4,11 @@ const departmentSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
+    departmentCode: {
+        type: String,
+        required: true,
+        unique: true,
+    },
     description: {
         type: String,
         required: true,
@@ -19,6 +24,10 @@ const departmentSchema = new mongoose.Schema({
     updatedAt: {
         type: Date,
         default: Date.now,
+    },
+    __v: {
+        type: Number,
+        select: false
     },
 });
 const Department = mongoose.model("Department", departmentSchema);

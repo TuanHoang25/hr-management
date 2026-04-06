@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../../utils/api";
 import { Table, Button, Modal, Badge, Alert } from "react-bootstrap";
 import { format } from "date-fns";
 
@@ -18,44 +18,32 @@ const MyTasks = () => {
 
   const fetchMyTasks = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await axios.get(
-        "http://localhost:3000/api/task/employee",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-      setTasks(response.data);
+      const data = await api.get("/task/employee");
+      setTasks(data.tasks || []);
     } catch (error) {
-      setError("Lỗi khi lấy danh sách công việc",error);
+      setError("Lỗi khi lấy danh sách công việc", error);
     }
   };
 
   const handleSubmitTask = async (taskId) => {
     try {
-      const token = localStorage.getItem("token");
       const formData = new FormData();
       files.forEach((file) => {
         formData.append("files", file);
       });
 
-      await axios.post(
-        `http://localhost:3000/api/task/submit/${taskId}`,
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "multipart/form-data",
-          },
-        }
-      );
+      await api.post(`/task/submit/${taskId}`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
 
       setSuccess("Nộp bài thành công!");
       setShowModal(false);
       setFiles([]);
       fetchMyTasks();
     } catch (error) {
-      setError("Lỗi khi nộp bài",error);
+      setError("Lỗi khi nộp bài", error);
     }
   };
 
@@ -105,8 +93,8 @@ const MyTasks = () => {
                       task.evaluation.score >= 8
                         ? "bg-success"
                         : task.evaluation.score >= 5
-                        ? "bg-warning"
-                        : "bg-danger"
+                          ? "bg-warning"
+                          : "bg-danger"
                     }`}
                   >
                     {task.evaluation.score}/10
@@ -242,7 +230,7 @@ const MyTasks = () => {
                           (Nộp lúc:{" "}
                           {format(
                             new Date(file.submittedAt),
-                            "dd/MM/yyyy HH:mm"
+                            "dd/MM/yyyy HH:mm",
                           )}
                           )
                         </small>
@@ -263,8 +251,8 @@ const MyTasks = () => {
                         selectedTask.evaluation.score >= 8
                           ? "bg-success"
                           : selectedTask.evaluation.score >= 5
-                          ? "bg-warning"
-                          : "bg-danger"
+                            ? "bg-warning"
+                            : "bg-danger"
                       }`}
                     >
                       {selectedTask.evaluation.score}/10
@@ -280,7 +268,7 @@ const MyTasks = () => {
                     Đánh giá lúc:{" "}
                     {format(
                       new Date(selectedTask.evaluation.evaluatedAt),
-                      "dd/MM/yyyy HH:mm"
+                      "dd/MM/yyyy HH:mm",
                     )}
                   </small>
                 </div>

@@ -11,6 +11,7 @@ const applicationSchema = new mongoose.Schema({
     languageProof: { type: String, required: true },
     skillProof: { type: String, required: true }, // Đường dẫn đến hình ảnh minh chứng
     status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' }, // Trạng thái đơn ứng tuyển
+    __v: { type: Number, select: false }
 }, { timestamps: true });
 
 const Application = mongoose.model('Application', applicationSchema);

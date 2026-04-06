@@ -1,5 +1,5 @@
 import { useState } from "react";
-import axios from "axios";
+import api from "../../utils/api";
 import {
   Box,
   Button,
@@ -14,7 +14,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@mui/material";
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ApplyPageImg from "../../assets/images/bg/LoginBackground.jpg";
 import { useNavigate } from "react-router-dom";
 import "../../assets/css/Apply.css";
@@ -52,18 +52,14 @@ const Apply = () => {
     });
 
     try {
-      const response = await axios.post(
-        "http://localhost:3000/api/application/apply",
-        ApplicantDataObj
-      );
-      // toast.success(response.data.message);
-      if(response.data.success){
-        setOpenDialog(true);
-      }
+      await api.post("/application/apply", ApplicantDataObj, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      setOpenDialog(true);
     } catch (error) {
-      if (error.response && !error.response.data.success) {
-        toast.error(error.response.data.error);
-      }
+      toast.error(error?.message || "Có lỗi xảy ra");
     }
   };
   const handleNavigateHome = () => {
@@ -244,36 +240,34 @@ const Apply = () => {
             </Grid2>
           </Grid2>
         </form>
-      {/* Dialog thông báo thành công */}
-      <Dialog open={openDialog} onClose={handleNavigateHome}>
-        <DialogTitle sx={{ textAlign: "center", color: "green" }}>
-          <CheckCircleIcon
-            sx={{ fontSize: 60, color: "green", mb: 1 }}
-          />
-          Đăng Ký Thành Công!
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant="body1" align="center">
-            Cảm ơn bạn đã gửi thông tin ứng tuyển. Chúng tôi sẽ liên hệ với bạn
-            sớm nhất có thể.
-          </Typography>
-        </DialogContent>
-        <DialogActions sx={{ justifyContent: "center", pb: 3 }}>
-          <Button
-            onClick={handleNavigateHome}
-            color="primary"
-            variant="contained"
-            sx={{
-              px: 4,
-              py: 1,
-              fontWeight: "bold",
-              borderRadius: "20px",
-            }}
-          >
-            Trở về trang chủ
-          </Button>
-        </DialogActions>
-      </Dialog>
+        {/* Dialog thông báo thành công */}
+        <Dialog open={openDialog} onClose={handleNavigateHome}>
+          <DialogTitle sx={{ textAlign: "center", color: "green" }}>
+            <CheckCircleIcon sx={{ fontSize: 60, color: "green", mb: 1 }} />
+            Đăng Ký Thành Công!
+          </DialogTitle>
+          <DialogContent>
+            <Typography variant="body1" align="center">
+              Cảm ơn bạn đã gửi thông tin ứng tuyển. Chúng tôi sẽ liên hệ với
+              bạn sớm nhất có thể.
+            </Typography>
+          </DialogContent>
+          <DialogActions sx={{ justifyContent: "center", pb: 3 }}>
+            <Button
+              onClick={handleNavigateHome}
+              color="primary"
+              variant="contained"
+              sx={{
+                px: 4,
+                py: 1,
+                fontWeight: "bold",
+                borderRadius: "20px",
+              }}
+            >
+              Trở về trang chủ
+            </Button>
+          </DialogActions>
+        </Dialog>
       </Box>
       <ToastContainer />
     </Box>

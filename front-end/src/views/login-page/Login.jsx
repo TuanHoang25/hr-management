@@ -1,7 +1,8 @@
 import { FaLock, FaUser } from "react-icons/fa";
 import { useState, useEffect } from "react";
-import { useAuth } from "../../context/AuthContext"; // Create a CSS file for styling
 import axios from "axios";
+import { useAuth } from "../../context/AuthContext"; // Create a CSS file for styling
+import api from "../../utils/api";
 import { useNavigate } from "react-router-dom";
 import "../../assets/css/Login.css";
 const Login = () => {
@@ -15,26 +16,22 @@ const Login = () => {
     e.preventDefault();
     // Handle login logic here (e.g., API call)
     try {
-      const response = await axios.post(
-        "http://localhost:3000/api/auth/login",
-        { name, password, location }
-      );
-      if (response.data.success) {
-        login(response.data.user);
-        localStorage.setItem("token", response.data.token);
-        if (response.data.user.role === "admin") {
-          navigate("/admin-dashboard");
-        } else {
-          navigate("/employee-dashboard");
-        }
-      }
-      console.log(response.data);
-    } catch (error) {
-      if (error.response && !error.response.data.success) {
-        setError(error.response.data.error);
+      const { token, user: returnedUser } = await api.post("/auth/login", {
+        name,
+        password,
+        location,
+      });
+
+      login(returnedUser);
+      localStorage.setItem("token", token);
+
+      if (returnedUser.role === "admin") {
+        navigate("/admin-dashboard");
       } else {
-        setError("Start server ,please !");
+        navigate("/employee-dashboard");
       }
+    } catch (error) {
+      setError(error.message || "Lỗi khi đăng nhập");
     }
   };
   //Thêm hàm tự lấy vị trí nhân viên
@@ -42,7 +39,7 @@ const Login = () => {
   const fetchCityName = async (latitude, longitude) => {
     try {
       const response = await axios.get(
-        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`,
       );
       const city =
         response.data.city ||
@@ -68,7 +65,7 @@ const Login = () => {
           (error) => {
             console.error("Error getting location:", error);
             setError("Không thể lấy vị trí hiện tại.");
-          }
+          },
         );
       } else {
         setError("Geolocation không được hỗ trợ trên trình duyệt này.");

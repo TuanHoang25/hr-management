@@ -14,9 +14,12 @@ import {
   Label,
   Input,
 } from "reactstrap";
-import axios from "axios";
+import api from "../../../utils/api";
 import { FaEdit, FaTrash, FaEye, FaDollarSign, FaPlus } from "react-icons/fa";
 import { Link } from "react-router-dom"; // Import Link
+
+const FILE_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
 
 const Employees = () => {
   const [departments, setDepartments] = useState([]);
@@ -30,8 +33,8 @@ const Employees = () => {
     gender: "",
     maritalStatus: "",
     designation: "",
-    department: "",
-    salary: "",
+    departmentCode: "",
+    role: "",
   });
 
   useEffect(() => {
@@ -41,13 +44,8 @@ const Employees = () => {
 
   const fetchDepartments = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await axios.get("http://localhost:3000/api/department", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      setDepartments(response.data.departments);
+      const data = await api.get("/department");
+      setDepartments(data.departments || []);
     } catch (error) {
       console.error("Có lỗi xảy ra khi lấy danh sách phòng ban:", error);
     }
@@ -55,12 +53,8 @@ const Employees = () => {
 
   const fetchEmployees = async () => {
     try {
-      const response = await axios.get("http://localhost:3000/api/employee", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-      setEmployees(response.data.employees); // Giả sử API trả về danh sách nhân viên
+      const data = await api.get("/employee");
+      setEmployees(data.employees || []);
     } catch (error) {
       console.error("Có lỗi xảy ra khi lấy danh sách nhân viên:", error);
     }
@@ -70,15 +64,8 @@ const Employees = () => {
 
   const handleEditEmployee = async (id) => {
     try {
-      const response = await axios.get(
-        `http://localhost:3000/api/employee/${id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-      const employee = response.data.employee;
+      const data = await api.get(`/employee/${id}`);
+      const employee = data.employees || data.employee;
       setEmployeeData({
         name: employee?.userId?.name || "",
         email: employee?.userId?.email || "",
@@ -86,8 +73,8 @@ const Employees = () => {
         gender: employee?.gender || "",
         maritalStatus: employee?.maritalStatus || "",
         designation: employee?.designation || "",
-        department: employee?.department || "",
-        salary: employee?.salary || "",
+        departmentCode: employee?.departmentId?.departmentCode || "",
+        role: employee?.role || "",
       });
       setEditEmployeeId(id);
       toggleModal(); // Mở modal
@@ -98,17 +85,8 @@ const Employees = () => {
 
   const handleUpdateEmployee = async () => {
     try {
-      const token = localStorage.getItem("token");
-      await axios.put(
-        `http://localhost:3000/api/employee/${editEmployeeId}`,
-        employeeData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-      fetchEmployees(); // Cập nhật lại danh sách nhân viên
+      await api.put(`/employee/${editEmployeeId}`, employeeData);
+      await fetchEmployees(); // Cập nhật lại danh sách nhân viên
       toggleModal(); // Đóng modal
     } catch (error) {
       console.error("Có lỗi xảy ra khi cập nhật nhân viên:", error);
@@ -142,7 +120,7 @@ const Employees = () => {
                 <tr key={employee._id}>
                   <td>
                     <img
-                      src={`http://localhost:3000/${employee.userId.image}`}
+                      src={`${FILE_BASE_URL}/${employee.userId.image}`}
                       alt={employee.userId.name}
                       style={{
                         width: "50px",
@@ -153,19 +131,31 @@ const Employees = () => {
                   </td>
                   <td>{employee.userId.name}</td>
                   <td>{new Date(employee.dob).toLocaleDateString()}</td>
-                  <td>{employee.department.name}</td>
+                  <td>
+                    {departments.find(
+                      (d) =>
+                        d.departmentCode ===
+                          employee.departmentId?.departmentCode ||
+                        d._id === employee.departmentId?._id,
+                    )?.name ||
+                      employee.departmentId?.name ||
+                      "N/A"}
+                  </td>
                   <td>
                     <Button
                       color="warning"
                       className="mr-2"
-                      onClick={() => handleEditEmployee(employee._id)}
+                      onClick={() => handleEditEmployee(employee.employeeId)}
                     >
                       <FaEdit /> Sửa
                     </Button>
                     <Button color="danger" className="mr-2">
                       <FaTrash /> Xóa
                     </Button>
-                    <Button color="info" className="mr-2" onClick={() => handleEditEmployee(employee._id)}
+                    <Button
+                      color="info"
+                      className="mr-2"
+                      onClick={() => handleEditEmployee(employee.employeeId)}
                     >
                       <FaEye /> Xem
                     </Button>
@@ -275,36 +265,52 @@ const Employees = () => {
               <Label for="department">Phòng Ban</Label>
               <Input
                 type="select"
-                name="department"
+                name="departmentCode"
                 id="department"
-                value={employeeData.department}
+                value={employeeData.departmentCode}
                 onChange={(e) =>
                   setEmployeeData({
                     ...employeeData,
-                    department: e.target.value,
+                    departmentCode: e.target.value,
                   })
                 }
                 required
               >
-                <option value="">Chọn Vị Trí</option>
-                {departments.map((department) => (
-                  <option key={department._id} value={department._id}>
-                    {department.name}
+                <option value="">Chọn Phòng Ban</option>
+                {departments.map((dept) => (
+                  <option
+                    key={dept._id}
+                    value={dept.departmentCode}
+                    title={dept.description}
+                  >
+                    {dept.name} ({dept.departmentCode})
                   </option>
                 ))}
               </Input>
+              {employeeData.departmentCode && (
+                <small className="text-muted d-block mt-2">
+                  {
+                    departments.find(
+                      (d) => d.departmentCode === employeeData.departmentCode,
+                    )?.description
+                  }
+                </small>
+              )}
             </FormGroup>
             <FormGroup>
-              <Label for="salary">Lương</Label>
+              <Label for="role">Vai Trò</Label>
               <Input
-                type="number"
-                id="salary"
-                value={employeeData.salary}
+                type="select"
+                id="role"
+                value={employeeData.role}
                 onChange={(e) =>
-                  setEmployeeData({ ...employeeData, salary: e.target.value })
+                  setEmployeeData({ ...employeeData, role: e.target.value })
                 }
                 required
-              />
+              >
+                <option value="user">Nhân Viên</option>
+                <option value="admin">Quản Trị Viên</option>
+              </Input>
             </FormGroup>
           </Form>
         </ModalBody>

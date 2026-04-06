@@ -21,25 +21,20 @@ import {
 } from "react-icons/fa";
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import axios from "axios";
+import api from "../../utils/api";
 import { format } from "date-fns";
 const Profile = () => {
-  const { id } = useParams(); // Lấy ID từ URL
-  const [employee, setEmployee] = useState(null); // Đổi tên state để phản ánh dữ liệu là một object
+  const { id } = useParams();
+  const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
+  const [employee, setEmployee] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchEmployee = async () => {
       try {
-        const response = await axios.get(
-          `http://localhost:3000/api/employee/${id}`,
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
-          }
-        );
-        setEmployee(response.data.employees);
+        const data = await api.get(`/employee/${id}`);
+        setEmployee(data.employees || data.employee);
         // Giả sử API trả về một object employee
         setLoading(false);
       } catch (error) {
@@ -67,13 +62,17 @@ const Profile = () => {
             <MDBCard className="mb-4">
               <MDBCardBody className="text-center">
                 <MDBCardImage
-                  src={`http://localhost:3000/${employee.userId.image}`}
+                  src={`${API_BASE_URL}/${employee.userId.image}`}
                   alt={employee.userId.name}
                   className="rounded-circle"
                   style={{ width: "150px", height: "150px" }}
                   fluid
                 />
-                <p className="text-muted mb-1">{employee.department.name}</p>
+                <p className="text-muted mb-1">
+                  {employee.departmentId?.name ||
+                    employee.departmentId ||
+                    "N/A"}
+                </p>
                 <p className="text-muted mb-4">{employee.employeeId}</p>
                 <div className="d-flex justify-content-center mb-2">
                   <MDBBtn>Follow</MDBBtn>

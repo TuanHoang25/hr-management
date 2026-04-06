@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import axios from "axios";
+import api from "../../utils/api";
 import {
   Button,
   TextField,
@@ -28,6 +28,8 @@ import {
 
 const Leave = () => {
   const { id } = useParams();
+  const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
   const [leaveData, setLeaveData] = useState({
     leaveType: "",
     startDate: "",
@@ -59,20 +61,19 @@ const Leave = () => {
     });
 
     try {
-      const response = await axios.post(
-        "http://localhost:3000/api/leave/create",
-        leaveDataObj,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-      if (response.data.success) {
-        setSnackbarMessage("Đơn xin nghỉ phép đã được gửi thành công!");
-        setSnackbarOpen(true);
-        setOpenForm(false);
-      }
+      const leaveDataObj = new FormData();
+      Object.keys(leaveData).forEach((key) => {
+        leaveDataObj.append(key, leaveData[key]);
+      });
+
+      await api.post("/leave/create", leaveDataObj, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      setSnackbarMessage("Đơn xin nghỉ phép đã được gửi thành công!");
+      setSnackbarOpen(true);
+      setOpenForm(false);
     } catch (error) {
       console.error(error);
       setSnackbarMessage("Có lỗi xảy ra khi gửi đơn xin nghỉ phép.");
@@ -93,15 +94,8 @@ const Leave = () => {
   useEffect(() => {
     const fetchLeaveRequests = async () => {
       try {
-        const response = await axios.get(
-          `http://localhost:3000/api/leave/${id}`,
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
-          }
-        );
-        setLeaveRequests(response.data.leaveRequests);
+        const data = await api.get(`/leave/${id}`);
+        setLeaveRequests(data.leaveRequests || []);
       } catch (error) {
         console.error(error);
       }
@@ -262,7 +256,7 @@ const Leave = () => {
               <Typography>
                 <strong>Ngày bắt đầu:</strong>{" "}
                 {new Date(selectedRequest.startDate).toLocaleDateString(
-                  "vi-VN"
+                  "vi-VN",
                 )}
               </Typography>
               <Typography>
@@ -288,7 +282,7 @@ const Leave = () => {
                     <strong>Minh chứng:</strong>
                   </Typography>
                   <img
-                    src={`http://localhost:3000/${selectedRequest.proof}`}
+                    src={`${API_BASE_URL}/${selectedRequest.proof}`}
                     alt="Minh chứng"
                     style={{
                       maxWidth: "100%",

@@ -8,6 +8,7 @@ const leaveSchema = new Schema({
     reason: { type: String, required: true },
     proof: { type: String }, // Đường dẫn đến minh chứng (nếu có)
     status: { type: String, enum: ['Pending', 'Approved', 'Rejected'], default: 'Pending' },
+    __v: { type: Number, select: false }
 }, { timestamps: true });
 
 const Leave = mongoose.model('Leave', leaveSchema);

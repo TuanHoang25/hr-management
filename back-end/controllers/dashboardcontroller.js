@@ -2,6 +2,7 @@ import Employee from "../models/Employee.js";
 import Department from "../models/Department.js";
 import Application from "../models/Application.js";
 import Leave from "../models/Leave.js";
+import { respondSuccess, respondServerError } from '../utils/apiResponse.js';
 
 const getDashboardStatistics = async (req, res) => {
     try {
@@ -27,19 +28,11 @@ const getDashboardStatistics = async (req, res) => {
             rejected: await Leave.countDocuments({ status: 'Rejected' })
         };
 
-        res.json({
-            employeeCount,
-            departmentCount,
-            applications,
-            leaves
-        });
+        return respondSuccess(res, { employeeCount, departmentCount, applications, leaves }, 'Get dashboard statistics success', 200);
 
     } catch (error) {
         console.error("Lỗi khi lấy thống kê dashboard:", error);
-        res.status(500).json({
-            success: false,
-            error: "Lỗi khi lấy dữ liệu thống kê"
-        });
+        return respondServerError(res, "Lỗi khi lấy dữ liệu thống kê", error.message);
     }
 };
 

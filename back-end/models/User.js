@@ -32,6 +32,10 @@ const userSchema = new mongoose.Schema({
     updatedAt: {
         type: Date,
         default: Date.now
+    },
+    __v: {
+        type: Number,
+        select: false
     }
 });
 

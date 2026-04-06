@@ -1,5 +1,5 @@
 import { useState } from "react";
-import axios from "axios";
+import api from "../../../utils/api";
 import {
   Button,
   Form,
@@ -25,24 +25,10 @@ const CreateDepartments = () => {
     };
 
     try {
-      const token = localStorage.getItem("token");
-      const response = await axios.post(
-        "http://localhost:3000/api/department/create",
-        newDepartment,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      if (response.data.success) {
-        navigate("/admin-dashboard/departments");
-      }
+      await api.post("/department/create", newDepartment);
+      navigate("/admin-dashboard/departments");
     } catch (error) {
-      if (error.response && !error.response.data.success) {
-        alert(error.response.data.error);
-      }
+      alert(error?.message || "Lỗi khi tạo phòng ban");
     }
 
     setDepartmentName("");

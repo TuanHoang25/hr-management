@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../../utils/api";
 import {
   Box,
   Table,
@@ -21,6 +21,9 @@ import {
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
+
 const AdminApplications = () => {
   const [applications, setApplications] = useState([]);
   const [notification, setNotification] = useState({
@@ -34,10 +37,8 @@ const AdminApplications = () => {
   useEffect(() => {
     const fetchApplications = async () => {
       try {
-        const response = await axios.get(
-          "http://localhost:3000/api/application/getApply"
-        );
-        setApplications(response.data.applications);
+        const data = await api.get("/application/getApply");
+        setApplications(data.applications || []);
       } catch (error) {
         console.error("Error fetching applications:", error);
       }
@@ -47,14 +48,14 @@ const AdminApplications = () => {
 
   const handleUpdateStatus = async (applicationId, status) => {
     try {
-      await axios.post(
-        "http://localhost:3000/api/application/applyStatus",
+      await api.post(
+        "/application/applyStatus",
         { applicationId, status },
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
           },
-        }
+        },
       );
       setNotification({
         open: true,
@@ -63,8 +64,8 @@ const AdminApplications = () => {
       });
       setApplications((prevApps) =>
         prevApps.map((app) =>
-          app._id === applicationId ? { ...app, status } : app
-        )
+          app._id === applicationId ? { ...app, status } : app,
+        ),
       );
     } catch (error) {
       console.error("Error updating application status:", error);
@@ -235,7 +236,7 @@ const AdminApplications = () => {
               <Typography>
                 <strong>CV:</strong>
                 <a
-                  href={`http://localhost:3000/${selectedApplication.cv}`}
+                  href={`${API_BASE_URL}/${selectedApplication.cv}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -246,7 +247,7 @@ const AdminApplications = () => {
               <Typography>
                 <strong>Minh chứng ngoại ngữ:</strong>
                 <a
-                  href={`http://localhost:3000/${selectedApplication.languageProof}`}
+                  href={`${API_BASE_URL}/${selectedApplication.languageProof}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -257,7 +258,7 @@ const AdminApplications = () => {
               <Typography>
                 <strong>Minh chứng kỹ năng:</strong>
                 <a
-                  href={`http://localhost:3000/${selectedApplication.skillProof}`}
+                  href={`${API_BASE_URL}/${selectedApplication.skillProof}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

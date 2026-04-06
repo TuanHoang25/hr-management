@@ -1,22 +1,30 @@
 import Department from "../models/Department.js";
+import { respondSuccess, respondServerError, respondNotFound } from '../utils/apiResponse.js';
+
+// Function to generate department code (DEPT_XXXXX)
+const generateDepartmentCode = () => {
+    const randomCode = Math.random().toString(36).substring(2, 7).toUpperCase();
+    return `DEPT_${randomCode}`;
+};
 
 const getdepartment = async (req, res) => {
     try {
         const departments = await Department.find();
-        return res.status(200).json({ success: true, departments });
+        return respondSuccess(res, { departments }, 'Get departments success', 200);
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Server error , can't get department" });
+        return respondServerError(res, "Server error , can't get department", error.message);
     }
 }
 
 const adddepartment = async (req, res) => {
     try {
         const { name, description } = req.body;
-        const newDepartment = new Department({ name, description });
+        const generatedCode = generateDepartmentCode();
+        const newDepartment = new Department({ name, description, departmentCode: generatedCode });
         await newDepartment.save();
-        return res.status(200).json({ success: true, department: newDepartment });
+        return respondSuccess(res, { department: newDepartment }, 'Add department success', 201);
     } catch (error) {
-        return res.status(500).json({ error: "Server error , can't add department" });
+        return respondServerError(res, "Server error , can't add department", error.message);
     }
 }
 
@@ -30,11 +38,11 @@ const editDepartment = async (req, res) => {
             { new: true } // Trả về tài liệu đã cập nhật
         );
         if (!updatedDepartment) {
-            return res.status(404).json({ success: false, error: "Department not found" });
+            return respondNotFound(res, "Department not found");
         }
-        return res.status(200).json({ success: true, department: updatedDepartment });
+        return respondSuccess(res, { department: updatedDepartment }, 'Update department success', 200);
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Server error, can't update department" });
+        return respondServerError(res, "Server error, can't update department", error.message);
     }
 }
 
@@ -43,11 +51,11 @@ const deleteDepartment = async (req, res) => {
     try {
         const deletedDepartment = await Department.findByIdAndDelete(id); // Tìm và xóa department theo id
         if (!deletedDepartment) {
-            return res.status(404).json({ success: false, error: "Department not found" });
+            return respondNotFound(res, "Department not found");
         }
-        return res.status(200).json({ success: true, message: "Department deleted successfully" });
+        return respondSuccess(res, { message: "Department deleted successfully" }, 'Department deleted', 200);
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Server error, can't delete department" });
+        return respondServerError(res, "Server error, can't delete department", error.message);
     }
 }
 

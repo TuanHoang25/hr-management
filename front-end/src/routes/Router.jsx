@@ -12,7 +12,9 @@ import Profile from "../components/EmployeeFunction/Profile";
 import LandingPage from "../views/applicant-page/LandingPage";
 import AdminApplication from "../components/AdminFunction/Applications/AdminApplication";
 import Unauthorized from "../utils/Unauthorized";
+import NotFound from "../utils/NotFound";
 import Departments from "../components/AdminFunction/Departments/Departments";
+import CreateDepartments from "../components/AdminFunction/Departments/CreateDepartments";
 import AttendanceManager from "../components/AdminFunction/Attendance/AttendanceManager";
 import Leave from "../components/EmployeeFunction/Leave";
 import LeaveManager from "../components/AdminFunction/LeavesManager/LeaveManager";
@@ -22,15 +24,16 @@ import TaskManagement from "../components/AdminFunction/TaskManagement/TaskManag
 import MyTasks from "../components/EmployeeFunction/MyTasks";
 const Login = lazy(() => import("../views/login-page/Login"));
 const Dashboard = lazy(() => import("../layouts/FullLayout"));
-const DashboardEmployee = lazy(() =>
-  import("../layouts_employee/FullLayoutEmployee")
+const DashboardEmployee = lazy(
+  () => import("../layouts_employee/FullLayoutEmployee"),
 );
 const Router = () => {
   return (
     <Suspense fallback={<Loader />}>
       <Routes>
         {/* <Route path="/" element={<Navigate to="/admin-dashboard" />} /> */}
-        <Route path="*" element={<LandingPage />} />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="*" element={<NotFound />} />
         <Route path="/apply" element={<Apply />} />
         <Route path="/login" element={<Login />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
@@ -46,7 +49,7 @@ const Router = () => {
         >
           <Route index element={<DashboardContent />} />
           <Route path="departments" element={<Departments />} />
-          <Route path="create-departments" element={<createDepartments />} />
+          <Route path="create-departments" element={<CreateDepartments />} />
           <Route path="employees" element={<Employees />} />
           <Route path="create-employees" element={<CreateEmployees />} />
           <Route path="applicants" element={<AdminApplication />} />
@@ -66,17 +69,11 @@ const Router = () => {
         >
           {/* test thử notification bell */}
           <Route index element={<Weather />} />
-          <Route
-            path="/employee-dashboard/Attendence"
-            element={<Attendance />}
-          />
-          <Route path="/employee-dashboard/leave" element={<Leave />} />
-          <Route path="/employee-dashboard/profile/:id" element={<Profile />} />
-          <Route
-            path="/employee-dashboard/googlemaps"
-            element={<DistanceCalculator />}
-          />
-          <Route path="/employee-dashboard/task" element={<MyTasks />} />
+          <Route path="attendance" element={<Attendance />} />
+          <Route path="leave" element={<Leave />} />
+          <Route path="profile/:id" element={<Profile />} />
+          <Route path="googlemaps" element={<DistanceCalculator />} />
+          <Route path="task" element={<MyTasks />} />
         </Route>
       </Routes>
     </Suspense>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../../../utils/api";
 import { Table, Button, Modal, Form, Alert } from "react-bootstrap";
 import { format } from "date-fns";
 
@@ -29,11 +29,8 @@ const TaskManagement = () => {
 
   const fetchTasks = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await axios.get("http://localhost:3000/api/task/all", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setTasks(response.data);
+      const data = await api.get("/task/all");
+      setTasks(data.tasks || []);
     } catch (error) {
       setError("Lỗi khi lấy danh sách công việc");
       console.error("Lỗi khi lấy danh sách công việc:", error);
@@ -43,7 +40,6 @@ const TaskManagement = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem("token");
       const formDataToSend = new FormData();
       Object.keys(formData).forEach((key) => {
         if (key === "files") {
@@ -55,31 +51,22 @@ const TaskManagement = () => {
         }
       });
 
-      const response = await axios.post(
-        "http://localhost:3000/api/task/create",
-        formDataToSend,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "multipart/form-data",
-          },
-        }
-      );
+      const result = await api.post("/task/create", formDataToSend, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
 
-      if (response.data.success) {
-        setSuccess(response.data.message);
-        setShowModal(false);
-        setFormData({
-          title: "",
-          description: "",
-          deadline: "",
-          employeeEmail: "",
-          files: [],
-        });
-        fetchTasks();
-      } else {
-        setError(response.data.message);
-      }
+      setSuccess(result.message || "Tạo công việc thành công");
+      setShowModal(false);
+      setFormData({
+        title: "",
+        description: "",
+        deadline: "",
+        employeeEmail: "",
+        files: [],
+      });
+      await fetchTasks();
     } catch (error) {
       const errorMessage =
         error.response?.data?.message || "Lỗi khi tạo công việc";
@@ -94,14 +81,8 @@ const TaskManagement = () => {
 
   const handleViewDetail = async (taskId) => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await axios.get(
-        `http://localhost:3000/api/task/detail/${taskId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-      setSelectedTask(response.data);
+      const data = await api.get(`/task/detail/${taskId}`);
+      setSelectedTask(data.task || null);
       setShowDetailModal(true);
     } catch (error) {
       setError("Lỗi khi lấy chi tiết công việc");
@@ -112,10 +93,7 @@ const TaskManagement = () => {
   const handleDeleteTask = async (taskId) => {
     if (window.confirm("Bạn có chắc chắn muốn xóa công việc này?")) {
       try {
-        const token = localStorage.getItem("token");
-        await axios.delete(`http://localhost:3000/api/task/delete/${taskId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        await api.delete(`/task/delete/${taskId}`);
         setSuccess("Xóa công việc thành công!");
         fetchTasks();
       } catch (error) {
@@ -127,15 +105,11 @@ const TaskManagement = () => {
 
   const handleEmailBlur = async (email) => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await axios.get(
-        `http://localhost:3000/api/employee/check-email?email=${email}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
+      const data = await api.get(
+        `/employee/check-email?email=${encodeURIComponent(email)}`,
       );
 
-      if (!response.data.exists) {
+      if (!data.exists) {
         setError("Email không tồn tại trong hệ thống");
       } else {
         setError("");
@@ -147,21 +121,14 @@ const TaskManagement = () => {
 
   const handleEvaluate = async (taskId) => {
     try {
-      const token = localStorage.getItem("token");
-      await axios.post(
-        `http://localhost:3000/api/task/evaluate/${taskId}`,
-        evaluationData,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+      await api.post(`/task/evaluate/${taskId}`, evaluationData);
 
       setSuccess("Đánh giá công việc thành công!");
       setShowEvaluationModal(false);
       setEvaluationData({ score: "", comment: "" });
       fetchTasks();
     } catch (error) {
-      setError(error.response?.data?.message || "Lỗi khi đánh giá công việc");
+      setError(error?.message || "Lỗi khi đánh giá công việc");
     }
   };
 
@@ -386,7 +353,7 @@ const TaskManagement = () => {
                           (Nộp lúc:{" "}
                           {format(
                             new Date(file.submittedAt),
-                            "dd/MM/yyyy HH:mm"
+                            "dd/MM/yyyy HH:mm",
                           )}
                           )
                         </small>

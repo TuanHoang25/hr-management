@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../../utils/api";
 import SummaryCard from "./SummaryCard";
 
 const DashboardContent = () => {
@@ -24,17 +24,23 @@ const DashboardContent = () => {
   // Hàm lấy dữ liệu thống kê từ server
   const fetchDashboardStatistics = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await axios.get(
-        "http://localhost:3000/api/dashboard/statistics",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      setStatistics(response.data);
+      const data = await api.get("/dashboard/statistics");
+      setStatistics({
+        employeeCount: data.employeeCount || 0,
+        departmentCount: data.departmentCount || 0,
+        applications: data.applications || {
+          total: 0,
+          pending: 0,
+          approved: 0,
+          rejected: 0,
+        },
+        leaves: data.leaves || {
+          total: 0,
+          pending: 0,
+          approved: 0,
+          rejected: 0,
+        },
+      });
     } catch (error) {
       console.error("Lỗi khi lấy dữ liệu thống kê:", error);
     }

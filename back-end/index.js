@@ -9,6 +9,8 @@ import leaveRouter from "./routes/leave.js";
 import connectDB from "./db/db.js";
 import dashboardRouter from "./routes/dashboard.js";
 import taskRouter from "./routes/task.js";
+import swaggerUi from "swagger-ui-express";
+import { specs } from "./swagger.js";
 connectDB();
 const app = express();
 app.use(
@@ -22,6 +24,14 @@ app.use(express.json());
 app.use(express.static("public/images"));
 app.use(express.static("public/files"));
 app.use(express.static("public/leaves"));
+
+// Swagger UI
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(specs, {
+    swaggerOptions: {
+        persistAuthorization: true,
+    }
+}));
+
 app.use("/api/auth", authRouter);
 app.use("/api/department", departmentRouter);
 app.use("/api/employee", employeeRouter);
